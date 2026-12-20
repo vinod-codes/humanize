@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import typing
+from decimal import Decimal
 
 import pytest
 
@@ -75,6 +76,14 @@ def test_ordinal(test_input: str, expected: str) -> None:
         ([-math.inf], "-Inf"),
         (["nan"], "NaN"),
         (["-inf"], "-Inf"),
+        # Scientific notation is expanded, not passed through.
+        ([Decimal("1E+6")], "1,000,000"),
+        ([Decimal("1.2345E+7")], "12,345,000"),
+        ([Decimal("-1E+6")], "-1,000,000"),
+        ([Decimal("1E-7")], "0.0000001"),
+        ([1e16], "10,000,000,000,000,000"),
+        (["1e6"], "1,000,000"),
+        (["1.5e6"], "1,500,000"),
     ],
 )
 def test_intcomma(
