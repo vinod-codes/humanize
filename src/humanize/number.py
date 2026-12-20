@@ -176,6 +176,7 @@ def intcomma(value: NumberOrString, ndigits: int | None = None) -> str:
         str: String containing commas every three digits.
     """
     import math
+    from decimal import Decimal
 
     thousands_sep = thousands_separator()
     decimal_sep = decimal_separator()
@@ -184,8 +185,10 @@ def intcomma(value: NumberOrString, ndigits: int | None = None) -> str:
             value = value.replace(thousands_sep, "").replace(decimal_sep, ".")
             if not math.isfinite(float(value)):
                 return _format_not_finite(float(value))
-            if "." in value:
-                value = float(value)
+            if "." in value or "e" in value or "E" in value:
+                # Keep the exact decimal digits (and any exponent) instead
+                # of going through float, which would lose precision.
+                value = Decimal(value)
             else:
                 value = int(value)
         elif not isinstance(value, int):
@@ -197,6 +200,12 @@ def intcomma(value: NumberOrString, ndigits: int | None = None) -> str:
 
     if ndigits is not None:
         result = f"{value:,.{ndigits}f}"
+    elif isinstance(value, (float, Decimal)):
+        # f"{value:,}" keeps scientific notation for large/small floats
+        # and Decimals (1e16 -> "1e+16", Decimal("1E+6") -> "1E+6").
+        # Formatting as a fixed-point Decimal expands the exponent while
+        # preserving the digits the value actually carries.
+        result = format(Decimal(str(value)), ",f")
     else:
         result = f"{value:,}"
     if thousands_sep != "," or decimal_sep != ".":
